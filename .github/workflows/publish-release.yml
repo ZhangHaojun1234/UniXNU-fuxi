@@ -1,0 +1,59 @@
+name: publish-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run ID containing artifacts"
+        required: true
+        default: "52063802329"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download artifact zips
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          curl -fL --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/artifacts/17960607570/zip" \
+            -o out/images-ios-27.0.1-24A446-v57ap.zip
+          curl -fL --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/artifacts/17960632993/zip" \
+            -o out/userdata-ios-27.0.1-24A446-v57ap.zip
+          ls -lh out
+      - name: Checksums and split
+        run: |
+          set -euo pipefail
+          cd out
+          sha256sum images-ios-27.0.1-24A446-v57ap.zip > images-ios-27.0.1-24A446-v57ap.zip.sha256
+          sha256sum userdata-ios-27.0.1-24A446-v57ap.zip > userdata-ios-27.0.1-24A446-v57ap.zip.sha256
+          split -b 1900M -d -a 2 userdata-ios-27.0.1-24A446-v57ap.zip userdata.z
+          ls -lh
+          sha256sum userdata.z* > userdata.parts.sha256
+      - name: Create release and upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: fuxi-ios27-artifacts-9934cd2-tmp
+        run: |
+          set -euo pipefail
+          gh release delete "$TAG" --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --title "fuxi iOS 27 temporary artifacts (9934cd2)" \
+            --notes "Temporary public ferry for device-specific UniXNU fuxi artifacts; delete after download." \
+            --latest=false
+          gh release upload "$TAG" out/* --clobber --repo "$GITHUB_REPOSITORY"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name, .size] | @tsv'
