@@ -164,7 +164,7 @@ def main() -> None:
                             ForceNoBuddy=True,
                             SetupDone=True, SetupFinishedAllSteps=True, SetupVersion=27,
                             UserChoseLanguage=True,
-                            SetupLastExit=datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc),
+                            SetupLastExit=datetime.datetime(2026, 1, 1),
                             daemonizeNeedsToRun=False)
                         for home in ('mobile', 'root'):
                             merge(data_mount, home, 'com.apple.purplebuddy', buddy_done)
