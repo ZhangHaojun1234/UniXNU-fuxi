@@ -1,0 +1,36 @@
+name: publish-images-temp2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show disk space
+        run: df -h .
+      - name: Download built images artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: images-ios-27.0.1-24A446-v57ap
+          run-id: 52100265638
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: dist
+      - name: List and zip
+        run: |
+          find dist -maxdepth 4 -type f -printf '%p %s bytes\n'
+          cd dist
+          zip -0 -qr ../images-ios-27.0.1-24A446-v57ap.zip .
+          cd ..
+          ls -l images-ios-27.0.1-24A446-v57ap.zip
+          sha256sum images-ios-27.0.1-24A446-v57ap.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Upload as release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload fp-engines-temp-20261227 images-ios-27.0.1-24A446-v57ap.zip SHA256SUMS.txt --repo ZhangHaojun1234/UniXNU-fuxi --clobber
