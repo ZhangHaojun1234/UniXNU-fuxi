@@ -55,5 +55,10 @@ jobs:
             --title "fuxi iOS 27 temporary artifacts (9934cd2)" \
             --notes "Temporary public ferry for device-specific UniXNU fuxi artifacts; delete after download." \
             --latest=false
-          gh release upload "$TAG" out/* --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" \
+            out/images-ios-27.0.1-24A446-v57ap.zip \
+            out/images-ios-27.0.1-24A446-v57ap.zip.sha256 \
+            out/userdata.z* \
+            out/userdata.parts.sha256 \
+            --clobber --repo "$GITHUB_REPOSITORY"
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name, .size] | @tsv'
